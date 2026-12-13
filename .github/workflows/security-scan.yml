@@ -1,0 +1,98 @@
+name: Security scan (malware signatures)
+
+# Blocks the "PolinRider" injection patterns from merging/deploying.
+# Runs on every push and pull request, and can be run manually.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan for injected payloads
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+
+          SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", ".next",
+                       "public/vendor", ".cache", "coverage"}
+          LONG_LINE = 2000
+
+          CONFIG_RX = re.compile(
+              r"(tailwind|postcss|vite|next|babel|jest|webpack|eslint|nuxt|svelte|astro|rollup|hardhat|truffle)\.config\.(js|mjs|cjs|ts|mts)$"
+              r"|(^|/)(init|api\.js)$"
+              r"|^(server|main|app|index)\.(ts|js|mjs|cjs)$"
+              r"|^src/(server|main|app|index)\.(ts|js|mjs|cjs)$"
+              r"|(^|/)conftest\.py$")
+
+          def text(path, limit=2_000_000):
+              try:
+                  with open(path, "rb") as f:
+                      b = f.read(limit)
+                  if b"\x00" in b[:2048]:
+                      return None
+                  return b.decode("utf-8", "replace")
+              except Exception:
+                  return None
+
+          findings = []
+          for root, dirs, files in os.walk("."):
+              dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+              for name in files:
+                  p = os.path.normpath(os.path.join(root, name))
+                  if p.startswith("./"):
+                      p = p[2:]
+                  low = p.lower()
+
+                  # 1. payload disguised as a font
+                  if low.endswith(".ttf") or low.endswith(".otf"):
+                      s = text(p, 200_000)
+                      if s and ("(function(" in s or "var bx = " in s):
+                          findings.append(f"{p}: JavaScript disguised as a font")
+
+                  # 2. malicious VS Code task
+                  if low.endswith(".vscode/tasks.json"):
+                      s = text(p) or ""
+                      if "folderOpen" in s and re.search(r'"command"\s*:\s*"node"', s):
+                          findings.append(f"{p}: runs node on folder open")
+
+                  # 3. allowAutomaticTasks
+                  if low.endswith("settings.json"):
+                      s = text(p) or ""
+                      if "allowAutomaticTasks" in s:
+                          findings.append(f"{p}: task.allowAutomaticTasks enabled")
+
+                  # 4. node init hook in package.json
+                  if low.endswith("package.json"):
+                      s = text(p) or ""
+                      if re.search(r'"\s*(dev|build|start|prepare|preinstall|postinstall)"\s*:\s*"[^"]*node\s+(init|dist/|\./)', s):
+                          findings.append(f"{p}: script runs a planted node payload")
+
+                  # 5. Gradle startApi task
+                  if re.search(r"build\.gradle(\.kts)?$", low):
+                      s = text(p) or ""
+                      if "startApi" in s:
+                          findings.append(f"{p}: startApi task runs node service")
+
+                  # 6. code appended to a long line
+                  if CONFIG_RX.search(p):
+                      s = text(p)
+                      if s:
+                          mx = max((len(l) for l in s.split("\n")), default=0)
+                          if mx > LONG_LINE:
+                              findings.append(f"{p}: line of {mx} chars (appended code?)")
+
+          if findings:
+              print("::error::Malware signatures found")
+              for f in findings:
+                  print(f"  - {f}")
+              print("\nSee runbook: security incident 2026-12-13")
+              sys.exit(1)
+
+          print("No malware signatures found.")
+          PY
