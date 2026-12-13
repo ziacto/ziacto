@@ -67,10 +67,12 @@ jobs:
                       if "allowAutomaticTasks" in s:
                           findings.append(f"{p}: task.allowAutomaticTasks enabled")
 
-                  # 4. node init hook in package.json
+                  # 4. node init hook in package.json (the real signature — not ordinary
+                  #    build scripts like "node ./bin/www" or "node dist/server.js")
                   if low.endswith("package.json"):
                       s = text(p) or ""
-                      if re.search(r'"\s*(dev|build|start|prepare|preinstall|postinstall)"\s*:\s*"[^"]*node\s+(init|dist/|\./)', s):
+                      if re.search(r'"\s*(dev|build|start)"\s*:\s*"[^"]*node\s+(\./)?(init|api\.js)\b', s) \
+                         or re.search(r'"\s*(preinstall|postinstall|prepare)"\s*:\s*"[^"]*node\s+\S+', s):
                           findings.append(f"{p}: script runs a planted node payload")
 
                   # 5. Gradle startApi task
