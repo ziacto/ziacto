@@ -12,12 +12,18 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: 3d-contrib-output
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Generate 3D contribution profile
         uses: yoshi389111/github-profile-3d-contrib@0.7.1
@@ -25,10 +31,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           USERNAME: ziacto
 
-      - name: Commit & push
-        run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A .
-          git diff --quiet HEAD || git commit -m "chore: update 3D contribution graph"
-          git push
+      - name: Validate generated graph
+        run: test -s profile-3d-contrib/profile-night-view.svg
+
+      # Publish generated SVGs separately; main requires the scan check.
+      - name: Publish 3D contribution graphs
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: 3d-contrib-output
+          build_dir: profile-3d-contrib
+          keep_history: true
+          allow_empty_commit: false
+          commit_message: "chore: update 3D contribution graph"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

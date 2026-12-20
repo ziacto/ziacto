@@ -611,7 +611,7 @@ If speed requires breaking safety or kindness, it's the wrong speed.
 <details>
 <summary><b>🌐 &nbsp; 3D Contribution Cube</b></summary>
 <br/>
-<img src="./profile-3d-contrib/profile-night-view.svg" alt="3D contribution graph" width="99%"/>
+<img src="https://raw.githubusercontent.com/ziacto/ziacto/3d-contrib-output/profile-night-view.svg" alt="3D contribution graph" width="99%"/>
 </details>
 
 <details>
