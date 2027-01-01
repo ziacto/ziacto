@@ -617,7 +617,7 @@ If speed requires breaking safety or kindness, it's the wrong speed.
 <details>
 <summary><b>📊 &nbsp; Full Metrics Dashboard</b></summary>
 <br/>
-<img src="./github-metrics.svg" alt="Full metrics" width="99%"/>
+<img src="https://raw.githubusercontent.com/ziacto/ziacto/metrics-output/github-metrics.svg" alt="Full metrics" width="99%"/>
 </details>
 
 <details>
