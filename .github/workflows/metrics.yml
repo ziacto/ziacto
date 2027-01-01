@@ -25,6 +25,7 @@ jobs:
           template: classic
           filename: github-metrics.svg
           output_action: commit
+          committer_branch: metrics-output
           base: header, activity, community, repositories, metadata
           config_timezone: Asia/Dubai
           plugin_isocalendar: yes
