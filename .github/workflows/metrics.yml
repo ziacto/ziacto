@@ -12,6 +12,11 @@ on:
 permissions:
   contents: write
 
+# One run at a time: two overlapping runs race on the same file sha and the second fails.
+concurrency:
+  group: metrics-output
+  cancel-in-progress: false
+
 jobs:
   github-metrics:
     runs-on: ubuntu-latest
